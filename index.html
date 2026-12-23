@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Plat task wheel</title>
+<meta name="claude:search" content="A full-screen spinning wheel with 8 Platinum-level Rocket League tasks. Tap or click the wheel, or press Space, and it lands on one task for the match. Orange, blue, lime and pink wheel on a near-black page. On phones the landed task shows in large type under the wheel. Also: challenge wheel, random task picker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@1,800&display=swap">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%;overflow:hidden}
+body{margin:0;background:#17141f;display:grid;place-items:center;overflow:hidden}
+#stage{position:relative;width:min(94vw,90vh);aspect-ratio:1}
+#wheel{display:block;width:100%;height:100%}
+#wheel text{font-family:"Exo 2","Segoe UI",sans-serif;font-style:italic;font-weight:800}
+#wheel.won g:not(.win){opacity:.3}
+#pin{position:absolute;top:-3.5%;left:50%;width:7.5%;transform:translateX(-50%);z-index:1}
+#spin{position:absolute;inset:0;margin:auto;width:25%;aspect-ratio:1;border-radius:50%;border:5px solid #fff;background:#17141f;color:#fff;font:italic 800 min(7vw,6.5vh)/1 "Exo 2","Segoe UI",sans-serif;padding:0;cursor:pointer}
+#spin:focus-visible{outline:4px solid #b9f227;outline-offset:3px}
+#say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+button,svg{touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+@media(max-aspect-ratio:3/4){#say{top:calc(100% + 3vh);left:0;width:100%;height:auto;margin:0;overflow:visible;clip-path:none;text-align:center;color:#fff;font:italic 800 10vw/1.05 "Exo 2","Segoe UI",sans-serif}}
+</style></head><body>
+<div id="stage">
+<svg id="pin" viewBox="0 0 40 50" aria-hidden="true"><path d="M3 3h34L20 47z" fill="#17141f" stroke="#fff" stroke-width="4" stroke-linejoin="round"/></svg>
+<svg id="wheel" viewBox="-250 -250 500 500" aria-hidden="true"></svg>
+<button id="spin">Spin</button>
+<p id="say" aria-live="polite"></p>
+</div>
+<script>
+{
+const TASKS=['Get MVP','Get 3 demos','Goal over 50 mph','Send game to OT','Own goal','Try a flick','Bump teammates 2 times','More saves than shots'];
+const COLORS=[['#ff7a14','#17141f'],['#1f5fff','#ffffff'],['#b9f227','#17141f'],['#ff5fae','#17141f']];
+const $=i=>document.getElementById(i),w=$('wheel'),n=TASKS.length,a=360/n;
+const pt=(r,d)=>{const x=(d-90)*Math.PI/180;return (r*Math.cos(x)).toFixed(2)+' '+(r*Math.sin(x)).toFixed(2)};
+const lines=t=>{if(t.length<13)return [t];const W=t.split(' ');let best=[t];for(let k=1;k<W.length;k++){const L=[W.slice(0,k).join(' '),W.slice(k).join(' ')];if(Math.max(...L.map(x=>x.length))<Math.max(...best.map(x=>x.length)))best=L}return best};
+w.innerHTML='<circle r="243.5" fill="#17141f" stroke="#fff" stroke-width="7"/>'+TASKS.map((t,i)=>{
+ const [bg,ink]=COLORS[i%COLORS.length];
+ return `<g data-i="${i}"><path d="M0 0L${pt(240,i*a)}A240 240 0 0 1 ${pt(240,(i+1)*a)}Z" fill="${bg}" stroke="#17141f" stroke-width="3"/><text transform="rotate(${(i+.5)*a-90})" text-anchor="end" fill="${ink}">${lines(t).map((l,k,L)=>`<tspan x="214" y="${L.length>1?k*1.1-.2:.35}em">${l}</tspan>`).join('')}</text></g>`}).join('');
+const fit=()=>w.querySelectorAll("text").forEach(t=>{t.setAttribute("font-size",22);const long=Math.max(...[...t.children].map(x=>x.getComputedTextLength()));t.setAttribute("font-size",Math.min(22,22*138/long))});
+fit();document.fonts?.ready.then(fit);
+let rot=0,busy=false,recent=[];
+function spin(){
+ if(busy)return;busy=true;w.classList.remove('won');w.querySelector('.win')?.classList.remove('win');$('say').textContent='';
+ const pool=TASKS.map((_,i)=>i).filter(i=>!recent.includes(i)),i=pool[Math.floor(Math.random()*pool.length)];
+ const to=(((-(i+.5)*a+(Math.random()-.5)*a*.7)%360)+360)%360;
+ const still=matchMedia('(prefers-reduced-motion:reduce)').matches,ms=still?0:4200;
+ rot+=(still?0:1800)+(to-rot%360+360)%360;
+ w.style.transition=still?'none':`transform ${ms}ms cubic-bezier(.12,.7,.1,1)`;w.style.transform=`rotate(${rot}deg)`;
+ setTimeout(()=>{busy=false;recent=recent.concat(i).slice(-3);w.querySelector(`[data-i="${i}"]`).classList.add('win');w.classList.add('won');$('say').textContent=TASKS[i]},ms+60);
+}
+$('spin').onclick=w.onclick=spin;
+addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();if(!e.repeat)spin()}});
+addEventListener('keyup',e=>{if(e.code==='Space')e.preventDefault()});
+}
+</script></body></html>
